@@ -13,4 +13,6 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
     @EntityGraph(value = "payments")
     @Query("SELECT u FROM UserEntity u")
     List<UserEntity> findAllWithUsers();
+
+    boolean existsByEmailIgnoreCase(String email);
 }

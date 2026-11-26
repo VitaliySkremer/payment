@@ -16,6 +16,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -37,5 +38,9 @@ public class UserEntity {
     private String email;
 
     @OneToMany(mappedBy = "user", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
-    private List<PaymentEntity> payments;
+    private List<PaymentEntity> payments = new ArrayList<>();
+
+    public UserEntity(String email) {
+        this.email = email;
+    }
 }
