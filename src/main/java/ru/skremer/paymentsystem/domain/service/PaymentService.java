@@ -2,6 +2,7 @@ package ru.skremer.paymentsystem.domain.service;
 
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +16,8 @@ import ru.skremer.paymentsystem.domain.entity.UserEntity;
 import ru.skremer.paymentsystem.domain.repository.PaymentRepository;
 import ru.skremer.paymentsystem.domain.repository.UserRepository;
 
+import java.time.Duration;
+
 @Service
 @AllArgsConstructor
 @Slf4j
@@ -23,6 +26,7 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final UserRepository userRepository;
     private final PaymentMapper paymentMapper;
+    private final RedisTemplate<String, PaymentDto> paymentRedisTemplate;
 
     @Transactional
     public PaymentDto createPayment(CreatePaymentRequest request) {
@@ -42,9 +46,20 @@ public class PaymentService {
 
     @Transactional(readOnly = true)
     public PaymentDto findPaymentById(Long id) {
+        PaymentDto foundInCachePayment = paymentRedisTemplate.opsForValue().get(id.toString());
+
+        if (foundInCachePayment != null) {
+            log.info("Payment found in cache: id={}", foundInCachePayment);
+            return foundInCachePayment;
+        }
+
         PaymentEntity paymentEntity = findByIdPaymentOrThrow(id);
 
-        return paymentMapper.entityToDto(paymentEntity);
+        PaymentDto paymentDto = paymentMapper.entityToDto(paymentEntity);
+
+        paymentRedisTemplate.opsForValue().set(id.toString(), paymentDto, Duration.ofSeconds(30));
+
+        return paymentDto;
     }
 
     @Transactional
@@ -59,6 +74,8 @@ public class PaymentService {
         paymentRepository.save(paymentEntity);
 
         log.info("Payment has been confirmed: id={}", id);
+
+        paymentRedisTemplate.delete(id.toString());
 
         return paymentMapper.entityToDto(paymentEntity);
     }

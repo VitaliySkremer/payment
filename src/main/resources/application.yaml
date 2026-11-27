@@ -12,6 +12,18 @@ spring:
       max-lifetime: 1800000
       maximumPoolSize: 5
 
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      timeout: 5000ms
+      lettuce:
+        pool:
+          max-active: 16       # Максимальное количество активных соединений в пуле
+          max-idle: 8          # Максимальное количество неактивных соединений
+          min-idle: 2          # Минимальное количество неактивных соединений
+          max-wait: 2000ms     # Максимальное время ожидания выделения соединения
+
   flyway:
     enabled: true
     baseline-on-migrate: true
@@ -28,3 +40,7 @@ springdoc:
     try-it-out-enabled: true
   default-consumes-media-type: application/json
   default-produces-media-type: application/json
+
+app:
+  cache:
+    payments-ttl: 30s
