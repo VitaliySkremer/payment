@@ -13,6 +13,7 @@ import ru.skremer.paymentsystem.api.mapper.PaymentMapper;
 import ru.skremer.paymentsystem.domain.common.PaymentStatus;
 import ru.skremer.paymentsystem.domain.entity.PaymentEntity;
 import ru.skremer.paymentsystem.domain.entity.UserEntity;
+import ru.skremer.paymentsystem.domain.kafka.PaymentEventPublisher;
 import ru.skremer.paymentsystem.domain.repository.PaymentRepository;
 import ru.skremer.paymentsystem.domain.repository.UserRepository;
 
@@ -27,6 +28,7 @@ public class PaymentService {
     private final UserRepository userRepository;
     private final PaymentMapper paymentMapper;
     private final RedisTemplate<String, PaymentDto> paymentRedisTemplate;
+    private final PaymentEventPublisher paymentEventPublisher;
 
     @Transactional
     public PaymentDto createPayment(CreatePaymentRequest request) {
@@ -38,8 +40,9 @@ public class PaymentService {
         );
 
         PaymentEntity savedPaymentEntity = paymentRepository.save(paymentEntity);
-
         log.info("Payment created: id={}", savedPaymentEntity.getId());
+
+        paymentEventPublisher.publishPaymentCreated(savedPaymentEntity);
 
         return paymentMapper.entityToDto(savedPaymentEntity);
     }
@@ -71,11 +74,12 @@ public class PaymentService {
         }
 
         paymentEntity.setStatus(PaymentStatus.SUCCEEDED);
-        paymentRepository.save(paymentEntity);
-
+        PaymentEntity savedPayment = paymentRepository.save(paymentEntity);
         log.info("Payment has been confirmed: id={}", id);
 
         paymentRedisTemplate.delete(id.toString());
+
+        paymentEventPublisher.publishPaymentSucceeded(savedPayment);
 
         return paymentMapper.entityToDto(paymentEntity);
     }
